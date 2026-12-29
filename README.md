@@ -4,6 +4,40 @@
 
 수학을 처음 복습한다면 [개념별 학습 목차](doc/README.md)부터 읽고, 아래 실행 결과와 코드를 함께 살펴보세요.
 
+## 교육장 iMac에서 실행 (sudo 불필요)
+
+프로젝트를 내려받은 뒤 아래 명령을 실행합니다. 최초 설치용 `python3`(venv·pip 지원)와 인터넷 연결이 필요합니다.
+
+```bash
+bash scripts/setup_imac.sh
+```
+
+설치 순서는 **설치용 venv 진입 → uv 설치 → Python 3.14.7 설치 → 실행용 .venv 진입·의존성 설치 → 전체 실험 실행**입니다.
+
+- `.tools/uv-venv/`: 기존 python3로 만든 설치용 venv입니다. 검증한 uv 0.14.0을 이 환경 안에 pip로 설치합니다.
+- `.tools/python/`: uv로 내려받은 프로젝트용 Python입니다. 시스템 Python·전역 PATH·셸 설정은 변경하지 않습니다.
+- `.venv/`: 프로젝트용 Python으로 만든 실행 환경입니다. `requirements-dev.txt`를 설치하며, 이 파일은 기본 `requirements.txt`도 포함합니다. 노트북 의존성까지 준비됩니다.
+
+설치용 환경과 실행용 환경을 나누어 uv가 실행 중인 Python을 교체하는 문제를 피합니다. 기존 `.venv`가 같은 버전의 프로젝트 전용 Python을 기반으로 하면 재사용하고, 기반 Python·버전·경로가 다르거나 실행할 수 없으면 `.venv-backup.*`에 보관한 뒤 만듭니다. `.tools/`와 `.venv/`는 각 iMac에서 생성되므로 다른 컴퓨터에서 복사하지 마세요. Apple Silicon과 Intel에서 다운로드 대상은 uv가 선택합니다. 교육장 iMac의 실제 하드웨어·네트워크 환경에서는 별도 확인이 필요합니다.
+
+```bash
+# 설치만 하고 종료
+bash scripts/setup_imac.sh --setup-only
+
+# 결과 저장 경로를 지정해 실행
+bash scripts/setup_imac.sh -- --output outputs/imac
+
+# 설치 후 수동 실행
+source .venv/bin/activate
+python -m src
+```
+
+스크립트는 `source` 대신 `bash`로 실행합니다. 자식 셸에서 활성화하므로 종료 후 현재 터미널까지 활성화되지는 않습니다. 다음에 실행할 때도 같은 스크립트를 사용할 수 있으며, 설치된 Python과 호환 venv를 재사용하고 의존성을 확인합니다. 프로젝트 폴더 전체를 옮기면 실행용 venv의 경로가 달라질 수 있으므로 환경을 새로 만드는 편이 좋습니다.
+
+[설치 검증과 Claude 리뷰 판정](doc/imac_setup_review.md)을 확인할 수 있습니다.
+
+uv의 [pip 설치 방법](https://docs.astral.sh/uv/getting-started/installation/)과 [Python 설치 경로 설정](https://docs.astral.sh/uv/reference/environment/#uv_python_install_dir)은 공식 문서를 따릅니다.
+
 ## 빠른 실행
 
 Python **3.12 이상**이 필요합니다. Python 3.14.7에서 실행을 검증했습니다. 과제의 최소 조건은 3.8이지만, 이 프로젝트에서 고정한 NumPy 2.6.0은 Python 3.12 이상을 요구합니다.
@@ -60,7 +94,7 @@ src/
   experiments.py          전체 실험과 정량 검증
   __main__.py             python -m src 진입점
 notebooks/                수식 유도와 실행 결과가 담긴 노트북 2개
-scripts/                  노트북 실행과 Claude 리뷰
+scripts/                  iMac 설치·실행, 노트북 실행, Claude 리뷰
 tests/                   독립 수치·기하·수렴 검증
 outputs/                  PNG, 지표 JSON, 결과 요약, 예제 데이터
 doc/                     기초부터 읽는 개념 문서
