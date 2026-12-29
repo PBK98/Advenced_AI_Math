@@ -1,0 +1,210 @@
+{
+  "seed": 42,
+  "conventions": {
+    "normal_second_parameter": "variance",
+    "image_shape": [
+      128,
+      128
+    ],
+    "target": 1,
+    "momentum": "v=beta*v+g; theta=theta-lr*v"
+  },
+  "area_checks": {
+    "rotation": {
+      "determinant": 1.0,
+      "area_ratio": 0.9999999999999999,
+      "absolute_error": 1.1102230246251565e-16,
+      "relative_error": 1.1102230246251565e-16
+    },
+    "scaling": {
+      "determinant": 1.0,
+      "area_ratio": 1.0,
+      "absolute_error": 0.0,
+      "relative_error": 0.0
+    },
+    "shear": {
+      "determinant": 1.0,
+      "area_ratio": 1.0000000000000004,
+      "absolute_error": 4.440892098500626e-16,
+      "relative_error": 4.440892098500626e-16
+    }
+  },
+  "power_iteration": {
+    "eigenvalue": 4.618033988749895,
+    "eigenvector": [
+      -0.8506508082668591,
+      -0.5257311122569591
+    ],
+    "reference": 4.618033988749895,
+    "relative_error": 0.0,
+    "iterations": 36,
+    "residual": 3.6229590221024135e-10
+  },
+  "svd": [
+    {
+      "k": 10,
+      "mse": 0.00038145314667890445,
+      "stored_values": 2570,
+      "original_values": 16384
+    },
+    {
+      "k": 50,
+      "mse": 2.7276884414003625e-05,
+      "stored_values": 12850,
+      "original_values": 16384
+    },
+    {
+      "k": 100,
+      "mse": 1.07416174761056e-06,
+      "stored_values": 25700,
+      "original_values": 16384
+    }
+  ],
+  "derivative": {
+    "value": 6.000000000039306,
+    "absolute_error": 3.930633596382904e-11
+  },
+  "backprop": {
+    "forward": {
+      "x": [
+        1.0,
+        0.0
+      ],
+      "z1": [
+        0.1,
+        0.3
+      ],
+      "a1": [
+        0.52497918747894,
+        0.574442516811659
+      ],
+      "z2": 0.6071551038264654,
+      "y_pred": 0.6472915699946178
+    },
+    "loss": 0.43495843685146063,
+    "gradients": {
+      "W1": [
+        [
+          -0.04397851580869701,
+          -0.0
+        ],
+        [
+          -0.051733504390925604,
+          -0.0
+        ]
+      ],
+      "b1": [
+        -0.04397851580869701,
+        -0.051733504390925604
+      ],
+      "W2": [
+        -0.18516458500119815,
+        -0.20261071823298063
+      ],
+      "b2": -0.3527084300053822
+    },
+    "intermediates": {
+      "dL_dy_pred": -1.5448988467566709,
+      "dL_dz2": -0.3527084300053822,
+      "dL_da1": [
+        -0.1763542150026911,
+        -0.2116250580032293
+      ],
+      "dL_dz1": [
+        -0.04397851580869701,
+        -0.051733504390925604
+      ]
+    },
+    "gradient_check_max_errors": {
+      "W1": 3.695856121144203e-12,
+      "b1": 3.695856121144203e-12,
+      "W2": 3.2595592891482283e-12,
+      "b2": 1.6270873537393982e-12
+    }
+  },
+  "gd_required": {
+    "lr": 0.1,
+    "steps": 100,
+    "final": [
+      1.0185179881672439e-09,
+      1.0185179881672439e-09
+    ],
+    "radius": 1.4404019523870759e-09
+  },
+  "learning_rates_final_radius": {
+    "0.1": 1.4404019523870759e-09,
+    "0.5": 0.0,
+    "0.75": 5.578088954947358e-30,
+    "1.0": 7.0710678118654755,
+    "1.1": 585611513.88652
+  },
+  "optimizer_comparison": {
+    "circular": {
+      "Vanilla GD lr=0.01": {
+        "final": [
+          0.6630977794737659,
+          0.6630977794737659
+        ],
+        "loss": 0.8793973302860781,
+        "radius": 0.9377618729112834
+      },
+      "Momentum lr=0.01 beta=0.9": {
+        "final": [
+          0.021140568590642603,
+          0.021140568590642603
+        ],
+        "loss": 0.0008938472806713291,
+        "radius": 0.029897278817165435
+      }
+    },
+    "elliptical": {
+      "Vanilla GD lr=0.01": {
+        "final": [
+          0.6630977794737659,
+          1.018517988167243e-09
+        ],
+        "loss": 0.43969866514303907,
+        "radius": 0.6630977794737659
+      },
+      "Momentum lr=0.01 beta=0.9": {
+        "final": [
+          0.021140568590642603,
+          -0.014257055605913263
+        ],
+        "loss": 0.0024795599858366923,
+        "radius": 0.025498770066137846
+      }
+    }
+  },
+  "bonus_final_losses": {
+    "Vanilla GD lr=0.01": 0.43969866514303907,
+    "Momentum lr=0.01 beta=0.9": 0.0024795599858366923,
+    "Adam lr=0.1": 0.016734459365613345,
+    "Newton damping=1": 0.0
+  },
+  "softmax": {
+    "probabilities": [
+      0.09003057317038046,
+      0.24472847105479764,
+      0.6652409557748218
+    ],
+    "sum_error": 1.1102230246251565e-16
+  },
+  "information_theory": {
+    "entropy": 0.6931471805599453,
+    "cross_entropy": 0.916290731874155,
+    "kl": 0.2231435513142097
+  },
+  "generated_figures": [
+    "linear_transformations.png",
+    "svd_compression.png",
+    "gradient.png",
+    "gd_convergence.png",
+    "learning_rates.png",
+    "gd_divergence.png",
+    "optimizer_circular.png",
+    "optimizer_elliptical.png",
+    "bonus_optimizers.png",
+    "probability_distributions.png"
+  ]
+}
