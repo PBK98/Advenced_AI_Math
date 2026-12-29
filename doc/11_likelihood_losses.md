@@ -68,7 +68,7 @@ $$p_j=\frac{e^{z_j-c}}{\sum_k e^{z_k-c}}$$
 
 $$L=-\sum_jy_j\ln p_j=-\ln p_{\text{정답 클래스}}$$
 
-입니다. Softmax와 이 손실을 결합하면 logit별 미분은 `∂L/∂zⱼ=pⱼ-yⱼ`입니다. 분포 전체 관점의 설명은 [정보 이론](14_information_theory.md)을 참고하세요.
+입니다. Softmax와 이 손실을 결합하면 logit별 미분은 `∂L/∂zⱼ=pⱼ-yⱼ`입니다.
 
 ## 수치 계산에서 조심할 것
 
