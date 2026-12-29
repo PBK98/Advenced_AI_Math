@@ -191,12 +191,6 @@
       "Momentum lr=0.09 beta=0.9": 0.0009583419900155086
     }
   },
-  "bonus_final_losses": {
-    "Vanilla GD lr=0.01": 0.43969866514303907,
-    "Momentum lr=0.01 beta=0.9": 0.0024795599858366923,
-    "Adam lr=0.1": 0.016734459365613345,
-    "Newton damping=1": 0.0
-  },
   "softmax": {
     "probabilities": [
       0.09003057317038046,
@@ -204,11 +198,6 @@
       0.6652409557748218
     ],
     "sum_error": 1.1102230246251565e-16
-  },
-  "information_theory": {
-    "entropy": 0.6931471805599453,
-    "cross_entropy": 0.916290731874155,
-    "kl": 0.2231435513142097
   },
   "generated_figures": [
     "linear_transformations.png",
@@ -220,7 +209,6 @@
     "optimizer_circular.png",
     "optimizer_elliptical.png",
     "optimizer_elliptical_zigzag.png",
-    "bonus_optimizers.png",
     "probability_distributions.png"
   ]
 }
