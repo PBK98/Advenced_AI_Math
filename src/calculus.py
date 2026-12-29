@@ -71,7 +71,10 @@ def plot_gradient():
     fig, ax = plt.subplots(figsize=(6, 5), constrained_layout=True)
     contours = ax.contour(x, y, x ** 2 + y ** 2, levels=[1, 2, 4, 6, 8, 12], colors=plt.get_cmap("Blues")(np.linspace(0.45, 0.95, 6)))
     ax.clabel(contours, fontsize=8)
-    ax.quiver(ax_x, ax_y, 2 * ax_x, 2 * ax_y, color="tab:red", angles="xy", scale_units="xy", scale=7)
+    points = np.column_stack((ax_x.ravel(), ax_y.ravel()))
+    vectors = np.array([quadratic_gradient(point) for point in points])
+    ax.quiver(ax_x, ax_y, vectors[:, 0].reshape(ax_x.shape), vectors[:, 1].reshape(ax_y.shape),
+              color="tab:red", angles="xy", scale_units="xy", scale=7)
     ax.set(title="Gradient of x²+y² (increasing direction)", xlabel="x", ylabel="y")
     ax.set_aspect("equal")
     return fig, ax
