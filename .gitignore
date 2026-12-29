@@ -17,7 +17,6 @@ test.md
 .env
 .env.*
 !.env.example
-/tests/
 
 # 로컬 코드 학습 문서
 /docs/code_guide.md
@@ -28,3 +27,6 @@ test.md
 
 # Claude 교차 검증 리뷰 결과
 /.review/
+
+# Local matplotlib/Jupyter runtime caches
+/.runtime/
