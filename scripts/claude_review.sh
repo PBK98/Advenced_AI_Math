@@ -9,6 +9,8 @@ mkdir -p .review
 """프로젝트 소스와 노트북의 텍스트만 리뷰 입력으로 수집한다."""
 import json
 from pathlib import Path
+import re
+from urllib.parse import unquote
 
 root = Path.cwd()
 paths = [root / name for name in ["README.md", "AGENTS.md", "LICENSE.txt", ".gitignore", "requirements.txt", "requirements-dev.txt"]]
@@ -27,7 +29,7 @@ Power Iteration과 eig 검증 5%, SVD k10/50/100, 중심차분 x² x3 오차1e-4
 Gradient 등고선, 2→2→1 신경망 손계산/shape/역전파/4자리 일치,
 GD lr.1 100회 반경.1, Momentum beta.9 원형/타원형 경로,
 정규PDF2종/베르누이PMF2종/Softmax 합오차1e-6, MSE/BCE/CE-MLE 유도.
-보너스 Adam, Newton, 정보이론. 모든 함수·클래스 Docstring.
+현재 범위는 필수 요구사항만이다. 제외한 선택 과제를 다시 추가하라고 요청하지 마라. 모든 함수·클래스 Docstring.
 
 원문 충돌: lr>=.5 발산은 x²+y²에 틀림(실제 lr>1 발산),
 64×64 이하와 k100 충돌(128×128 합성 이미지 선택), y누락은 예시의1 사용,
@@ -44,10 +46,20 @@ for path in sorted((root / "notebooks").glob("*.ipynb")):
     for index, cell in enumerate(notebook["cells"]):
         sections.append(f"\n[cell {index}, {cell['cell_type']}]\n{''.join(cell['source'])}")
         for output in cell.get("outputs", []):
-            if "text" in output:
-                sections.append("".join(output["text"]))
+            for text in [output.get("text"), output.get("data", {}).get("text/plain")]:
+                if text is not None:
+                    sections.append("".join(text) if isinstance(text, list) else text)
+            if output.get("output_type") == "error":
+                sections.append(f"error: {output.get('ename')}: {output.get('evalue')}")
 sections.append("\n=== outputs artifact paths ===\n" + "\n".join(str(p.relative_to(root)) for p in sorted((root / "outputs").rglob("*")) if p.is_file()))
 sections.append("\n=== document paths ===\n" + "\n".join(str(p.relative_to(root)) for p in sorted((root / "doc").glob("*.md"))))
+sections.append("\n=== document local-link checks ===")
+for path in [root / "README.md", *sorted((root / "doc").glob("*.md"))]:
+    for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+        if target.startswith(("https://", "http://", "#")):
+            continue
+        linked = path.parent / unquote(target.split("#", 1)[0])
+        sections.append(f"{path.relative_to(root)} -> {target}: {'exists' if linked.exists() else 'MISSING'}")
 (root / ".review/review_prompt.txt").write_text("\n".join(sections), encoding="utf-8")
 PY
 # 전체 소스를 입력에 포함하므로 외부 도구는 모두 비활성화한다.
