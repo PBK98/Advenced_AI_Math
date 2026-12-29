@@ -10,7 +10,7 @@ import unittest
 
 import numpy as np
 
-from src.calculus import central_difference, elliptical, elliptical_gradient, numerical_gradient, quadratic_gradient
+from src.calculus import central_difference, elliptical, elliptical_gradient, numerical_gradient, quadratic, quadratic_gradient
 from src.information_theory import cross_entropy, entropy, kl_divergence
 from src.linear_algebra import (area_check, compress_image, polygon_area, power_iteration,
                                 restore_image, rotation, scaling, shear, transform, unit_circle)
@@ -88,6 +88,13 @@ class CalculusAndBackpropTests(unittest.TestCase):
         """독립적인 수치 편미분이 분석적 Gradient와 일치한다."""
         np.testing.assert_allclose(numerical_gradient(lambda p: p[0] ** 2 + 10 * p[1] ** 2, [2., -3.]),
                                    [4., -60.], atol=1e-8)
+        for point in [np.array([2., -3.]), np.array([-.4, .7]), np.array([1., 0.])]:
+            for function, gradient, tangent in [
+                    (quadratic, quadratic_gradient, np.array([-point[1], point[0]])),
+                    (elliptical, elliptical_gradient, np.array([-10 * point[1], point[0]]))]:
+                np.testing.assert_allclose(numerical_gradient(function, point), gradient(point), atol=1e-8)
+                # 접선은 원/타원의 매개화에서 구하며 기울기 함수로부터 만들지 않는다.
+                self.assertAlmostEqual(float(gradient(point) @ tangent), 0., places=12)
 
     def test_forward_checkpoints(self):
         """고정 예제의 순전파 중간값과 shape를 검증한다."""
@@ -126,6 +133,8 @@ class ProbabilityTests(unittest.TestCase):
 
     def test_distributions(self):
         """정규 PDF의 구간 적분과 베르누이 PMF 합을 확인한다."""
+        self.assertAlmostEqual(float(normal_pdf(0., 0., 1.)), 1 / np.sqrt(2 * np.pi), places=12)
+        self.assertAlmostEqual(float(normal_pdf(2., 2., .5)), 1 / np.sqrt(np.pi), places=12)
         x = np.linspace(-12, 12, 10001)
         for mean, variance in [(0, 1), (2, .5)]:
             self.assertAlmostEqual(float(np.trapezoid(normal_pdf(x, mean, variance), x)), 1., places=8)
@@ -203,6 +212,8 @@ class OptimizerTests(unittest.TestCase):
         """정확한 Hessian을 쓰면 양의 정부호 이차함수는 한 번에 최소점에 도달한다."""
         path = newton_optimize(elliptical_gradient, lambda _: np.diag([2., 20.]), [5, 5], steps=1)
         np.testing.assert_allclose(path[-1], [0, 0], atol=1e-14)
+        with self.assertRaisesRegex(ValueError, "Hessian must be positive definite"):
+            newton_optimize(elliptical_gradient, lambda _: np.diag([1., -1.]), [5, 5], steps=1)
 
     def test_optimizers_reject_wrong_shape(self):
         """기울기의 자동 브로드캐스트에 따른 잘못된 업데이트를 방지한다."""
