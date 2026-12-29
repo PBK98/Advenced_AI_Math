@@ -23,7 +23,7 @@
 
 lr=0.01에서 GD는 지그재그 없이 단조 수렴합니다. 별도 lr=0.09 타원형 실험에서는 GD의 y부호가 매회 바뀝니다.
 이 추가 설정에서 Momentum이 진동을 줄이거나 더 빠르다는 보장은 없습니다. 실제 경로와 최종 손실은 그림 및 JSON을 참고하세요.
-Momentum의 우위는 설정에 따라 달라집니다. Adam은 별도 lr=0.1이며, Newton은 정확한 Hessian을 쓰는 이차함수에서의 비교입니다.
+Momentum의 우위는 설정에 따라 달라집니다. 같은 목적함수·초기점·학습률을 기준으로 GD와 비교합니다.
 
 ![linear_transformations](linear_transformations.png)
 
@@ -42,7 +42,5 @@ Momentum의 우위는 설정에 따라 달라집니다. Adam은 별도 lr=0.1이
 ![optimizer_elliptical](optimizer_elliptical.png)
 
 ![optimizer_elliptical_zigzag](optimizer_elliptical_zigzag.png)
-
-![bonus_optimizers](bonus_optimizers.png)
 
 ![probability_distributions](probability_distributions.png)
