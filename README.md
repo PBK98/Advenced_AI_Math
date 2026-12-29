@@ -19,7 +19,7 @@ python -m src
 
 Windows CMD에서는 활성화 명령을 `.venv\Scripts\activate.bat`으로 바꾸세요. 설치 시 `python3` 명령이 없다면 `python`을 사용합니다.
 
-실행하면 `outputs/`에 그래프 10개, 수치 결과 `results.json`, 결과 모음 `SUMMARY.md`, 예제 이미지와 SVD 성분 파일을 생성합니다. 데이터 다운로드나 API 키는 필요하지 않습니다. 난수 seed는 42입니다.
+실행하면 `outputs/`에 그래프 11개, 수치 결과 `results.json`, 결과 모음 `SUMMARY.md`, 예제 이미지와 SVD 성분 파일을 생성합니다. 데이터 다운로드나 API 키는 필요하지 않습니다. 난수 seed는 42입니다.
 
 ```bash
 # 다른 폴더에 결과 저장
@@ -45,7 +45,7 @@ python -m pip install -r requirements-dev.txt
 python scripts/execute_notebooks.py
 ```
 
-스크립트는 현재 Python 인터프리터의 실제 Jupyter 커널에서 각 셀을 실행한 뒤 출력을 노트북에 저장합니다. 수식 계산은 NumPy로 수행하며 nbformat·nbclient·ipykernel은 노트북 입출력과 실행에만 사용합니다. 로컬 커널 통신이 차단된 샌드박스에서는 해당 실행 권한이 필요합니다.
+스크립트는 현재 Python 인터프리터의 실제 Jupyter 커널에서 각 셀을 실행한 뒤 출력을 노트북에 저장합니다. 수식 계산은 NumPy로 수행하며 nbformat·nbclient·ipykernel은 노트북 입출력과 실행에만 사용합니다. 로컬 커널 통신이 차단된 샌드박스에서는 해당 실행 권한이 필요합니다. 노트북은 그래프를 셀 출력에 표시하며 CLI의 PNG 파일을 덮어쓰지 않습니다.
 
 ## 프로젝트 구조
 
@@ -72,7 +72,7 @@ doc/                     기초부터 읽는 개념 문서
 
 | 요구사항 | 구현·검증 위치 | 결과 |
 |---|---|---|
-| 단위 원 회전·스케일링·전단, 면적비 오차 1% 이하 | `src/linear_algebra.py` | `linear_transformations.png`, `results.json` |
+| 단위 원 회전·스케일링·전단, 면적비 오차 1% 이하 | `src/linear_algebra.py` | `linear_transformations.png`, `results.json` (det=3 추가 실험 포함) |
 | Power Iteration 직접 구현, eig 대비 오차 5% 이하 | 같은 모듈, 검증은 `src/experiments.py`와 테스트 | 지배 고유값·잔차·반복 수 |
 | SVD k=10/50/100 비교 | `compress_image`, `restore_image` | `svd_compression.png`, `assets/svd_k*.npz` |
 | 중심차분 x²의 x=3 미분, 오차 1e-4 이하 | `src/calculus.py` | 미분값과 오차 |
@@ -80,7 +80,7 @@ doc/                     기초부터 읽는 개념 문서
 | 고정 신경망 순전파·역전파·shape·4자리 비교 | 역전파 노트북, `src/neural_network.py` | 셀 출력과 중심차분 검증 |
 | GD lr=0.1, 100회, 반경 0.1 이내 | `src/optimizer.py` | `gd_convergence.png` |
 | 학습률별 수렴·발산 | `src/experiments.py` | `learning_rates.png`, `gd_divergence.png` |
-| Momentum β=0.9와 GD 경로 비교 | 같은 모듈 | `optimizer_circular.png`, `optimizer_elliptical.png` |
+| Momentum β=0.9와 GD 경로 비교 | 같은 모듈 | `optimizer_circular.png`, `optimizer_elliptical.png`, `optimizer_elliptical_zigzag.png` |
 | 정규 PDF 2종, 베르누이 PMF 2종 | 확률 노트북, `src/probability.py` | `probability_distributions.png` |
 | Softmax 합 오차 1e-6 이하 | 같은 모듈 | 노트북 출력과 JSON |
 | MSE-MLE, BCE/CE-MLE 유도 | 확률 노트북 | 가정·수식·수치 검증 |
@@ -104,9 +104,9 @@ doc/                     기초부터 읽는 개념 문서
 
 1. **학습률:** `f=x²+y²`의 GD는 좌표별로 `(1-2lr)`를 곱합니다. 원점이 아닌 초기점에서 `0<lr<1`이면 수렴, lr=0.5면 한 번에 원점, lr=1이면 진동, lr>1이면 발산합니다. 따라서 “lr=0.5 이상 발산”을 그대로 재현하지 않고 0.1/0.5/0.75/1.0/1.1을 비교합니다. 발산 경로는 lr=1.1로 별도 표시합니다.
 2. **이미지 크기:** 64×64 이하 조건과 k=100은 양립하지 않습니다. 독립적인 k=10/50/100 비교를 위해 **128×128 합성 흑백 이미지**를 생성합니다. 직접 촬영·공개 이미지 대신 재현 가능한 NumPy 생성 데이터를 택했습니다. 원본과 성분 파일은 `outputs/assets/`에 저장됩니다. 실제 촬영 이미지가 별도 제출 요건이라면 교체가 필요합니다. k>min(shape)는 오류를 발생시킵니다.
-3. **정답과 체크포인트:** 원문 3쪽의 y_true는 비어 있으므로 7쪽의 y=1을 사용합니다. 올바른 반올림값은 z2=0.6072, dL/dz1의 두 번째 성분=-0.0517입니다. 원문 일부 예시 수치보다 주어진 수식의 재계산을 기준으로 합니다.
+3. **정답과 체크포인트:** 원문 3쪽의 y_true는 비어 있으므로 7쪽의 y=1을 사용합니다. 올바른 반올림값은 z2=0.6072, dL/dz1의 두 번째 성분=-0.0517입니다. z2=0.6071은 a1을 먼저 반올림해서 사용하면 재현되는 차이입니다. 반면 dL/dz1의 -0.0513은 단순 반올림만으로 재현되지 않습니다. 중간 반올림 없이 계산한 값을 검증 기준으로 합니다.
 4. **정규분포:** `N(μ,σ²)`로 표기하여 N(2,0.5)의 분산을 0.5로 사용합니다.
-5. **Momentum 비교:** `v=βv+g; θ=θ-lr*v` 정의를 사용합니다. 필수 GD 실험은 lr=0.1이고, 두 방법의 비교 실험은 공통 lr=0.01, β=0.9, 초기점 (5,5), 100회입니다. 타원형 함수의 이 설정에서 Momentum의 최종 손실이 더 작습니다. 원문의 lr=0.05에서는 GD의 y좌표가 한 번에 0이 되므로 지속적 지그재그를 기대할 수 없습니다. Momentum이 항상 빠르다는 주장은 하지 않습니다.
+5. **Momentum 비교:** `v=βv+g; θ=θ-lr*v` 정의를 사용합니다. 필수 GD 실험은 lr=0.1이고, 두 방법의 비교 실험은 공통 lr=0.01, β=0.9, 초기점 (5,5), 100회입니다. 타원형 함수의 이 설정에서 Momentum의 최종 손실이 더 작지만, lr=0.01에서는 GD에 지그재그가 나타나지 않습니다. 별도 lr=0.09 실험(`optimizer_elliptical_zigzag.png`)에서 y배율 -0.8에 따른 지그재그를 비교합니다. 이 추가 설정에서 Momentum이 더 빠르거나 진동이 적다는 보장은 없습니다. 원문의 lr=0.05에서는 GD의 y좌표가 한 번에 0이 되므로 지속적 지그재그를 기대할 수 없습니다. Momentum이 항상 빠르다는 주장은 하지 않습니다.
 6. **보너스 비교:** Adam은 lr=0.1, GD/Momentum은 lr=0.01을 사용하므로 모든 방법의 동일 학습률 비교는 아닙니다. Newton은 양의 정부호 Hessian을 가진 이차함수에 정확한 Hessian을 적용합니다. 이 경우 한 스텝 수렴하지만 일반 함수에서의 보장은 아닙니다.
 
 이 선택들은 원문의 모순을 수학적으로 설명한 구현 기준입니다. 제출 전에 이미지 크기·출처 및 발산 요구의 해석을 담당자에게 확인하는 것이 좋습니다.
@@ -121,8 +121,10 @@ doc/                     기초부터 읽는 개념 문서
 
 ## 검증과 리뷰
 
-24개 테스트에서 기하학적 기준값, SVD 오차 항등식, 모든 신경망 매개변수의 중심차분, NLL 연결, 학습률 경계, 옵티마이저 손계산을 확인합니다. 두 노트북도 실제 커널로 실행해 검증합니다.
+29개 테스트에서 기하학적 기준값, SVD 오차 항등식, 모든 신경망 매개변수의 중심차분, NLL 연결, 학습률 경계, 옵티마이저 손계산을 확인합니다. 두 노트북도 실제 커널로 실행해 검증합니다. 추가 테스트는 최적화 모드 CLI 실행·그림 생성·JSON 저장·면적비 3·정보 이론의 잘못된 입력과 근접 분포를 확인합니다. 허용오차 검증은 `assert`가 아닌 명시적 예외로 처리해 `python -O -m src`에서도 유지합니다.
 
 프로젝트의 `AGENTS.md`에 따라 코드 변경 작업당 `bash scripts/claude_review.sh`를 정확히 한 번 실행합니다. 이 명령은 인증된 Claude CLI와 네트워크가 필요하고, 리뷰 본문은 Git에서 제외된 `.review/`에 저장합니다. 수학 실험 실행에는 Claude가 필요하지 않습니다.
+
+Claude 리뷰의 9개 개선 지적을 검증해 반영했습니다. [항목별 판정과 검증 결과](doc/implementation_review.md)를 참고하세요.
 
 라이선스는 [LICENSE.txt](LICENSE.txt)를 따릅니다.
