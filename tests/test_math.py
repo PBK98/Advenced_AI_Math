@@ -11,11 +11,10 @@ import unittest
 import numpy as np
 
 from src.calculus import central_difference, elliptical, elliptical_gradient, numerical_gradient, quadratic, quadratic_gradient
-from src.information_theory import cross_entropy, entropy, kl_divergence
 from src.linear_algebra import (area_check, compress_image, polygon_area, power_iteration,
                                 restore_image, rotation, scaling, shear, transform, unit_circle)
 from src.neural_network import backward, fixed_example, forward, gradient_check
-from src.optimizer import Adam, Momentum, VanillaGD, newton_optimize, optimize
+from src.optimizer import Momentum, VanillaGD, optimize
 from src.probability import (bce_with_logits, bernoulli_pmf, categorical_cross_entropy,
                              mse, normal_pdf, sigmoid, softmax)
 
@@ -200,24 +199,10 @@ class OptimizerTests(unittest.TestCase):
         np.testing.assert_allclose(path[2], [2.3, 2.3])
         np.testing.assert_allclose(optimize(quadratic_gradient, [5, 5], optimizer, 2), path)
 
-    def test_adam_bias_corrected_first_step(self):
-        """첫 스텝은 편향 보정 후 lr*sign(g)에 가까운 이동이다."""
-        optimizer = Adam(.1)
-        updated = optimizer.step([5., 5.], [2., -4.])
-        np.testing.assert_allclose(updated, [4.9, 5.1], atol=1e-8)
-        optimizer.reset()
-        self.assertEqual(optimizer.t, 0)
-
-    def test_newton_one_step(self):
-        """정확한 Hessian을 쓰면 양의 정부호 이차함수는 한 번에 최소점에 도달한다."""
-        path = newton_optimize(elliptical_gradient, lambda _: np.diag([2., 20.]), [5, 5], steps=1)
-        np.testing.assert_allclose(path[-1], [0, 0], atol=1e-14)
-        with self.assertRaisesRegex(ValueError, "Hessian must be positive definite"):
-            newton_optimize(elliptical_gradient, lambda _: np.diag([1., -1.]), [5, 5], steps=1)
 
     def test_optimizers_reject_wrong_shape(self):
         """기울기의 자동 브로드캐스트에 따른 잘못된 업데이트를 방지한다."""
-        for optimizer in [VanillaGD(), Momentum(), Adam()]:
+        for optimizer in [VanillaGD(), Momentum()]:
             with self.assertRaises(ValueError):
                 optimizer.step([1, 2], 1)
 
@@ -231,47 +216,11 @@ class OptimizerTests(unittest.TestCase):
         self.assertTrue(np.all(zigzag[:-1, 1] * zigzag[1:, 1] < 0))
 
 
-class InformationTheoryTests(unittest.TestCase):
-    """확률 0의 극한 규칙과 CE=H+KL 관계."""
-
-    def test_entropy_identity_and_zero_support(self):
-        """0log0=0과 불가능 사건의 무한 손실을 구분한다."""
-        p, q = [.5, .5], [.8, .2]
-        self.assertAlmostEqual(cross_entropy(p, q), entropy(p) + kl_divergence(p, q))
-        self.assertAlmostEqual(entropy(p), np.log(2))
-        self.assertEqual(entropy([1., 0.]), 0.)
-        self.assertEqual(kl_divergence(p, p), 0.)
-        self.assertTrue(np.isinf(cross_entropy([1., 0.], [0., 1.])))
-
-    def test_near_equal_distributions(self):
-        """상쇄로 음수였던 근접 분포와 0확률의 KL 규칙을 회귀 검증한다."""
-        p = [0.01562034243984966, 0.2415078638869101, 0.3839486673421817,
-             0.08579992227088257, 0.27312320406017593]
-        q = [0.015620342354890281, 0.2415078639387804, 0.3839486672701328,
-             0.08579992236405493, 0.2731232040721415]
-        self.assertGreaterEqual(kl_divergence(p, q), 0.)
-        self.assertLess(kl_divergence(p, q), 1e-12)
-        self.assertAlmostEqual(kl_divergence([1., 0.], [.5, .5]), np.log(2))
-        self.assertEqual(kl_divergence([1., 0.], [1., 0.]), 0.)
-        self.assertTrue(np.isinf(kl_divergence([1., 0.], [0., 1.])))
-
-    def test_invalid_distributions(self):
-        """합·shape·음수·비유한값이 잘못된 확률분포를 거부한다."""
-        for p in [[.2, .2], [-.1, 1.1], [np.nan, 1.], []]:
-            with self.subTest(p=p), self.assertRaises(ValueError):
-                entropy(p)
-        for function in [cross_entropy, kl_divergence]:
-            with self.assertRaises(ValueError):
-                function([.5, .5], [1.])
-            with self.assertRaises(ValueError):
-                function([.5, .5], [.2, .2])
-
-
 class ExperimentTests(unittest.TestCase):
     """실제 CLI와 산출물 연결, -O에서도 살아 있는 검증의 통합 테스트."""
 
     def test_cli_smoke_optimized_mode(self):
-        """임시 경로로 전체 실험을 실행해 PNG 11개와 필수 지표를 확인한다."""
+        """임시 경로로 전체 실험을 실행해 PNG 10개와 필수 지표를 확인한다."""
         root = Path(__file__).resolve().parent.parent
         with tempfile.TemporaryDirectory() as directory:
             process = subprocess.run(
@@ -282,7 +231,17 @@ class ExperimentTests(unittest.TestCase):
             self.assertIn("numerical checks passed", process.stdout)
             output = Path(directory)
             results = json.loads((output / "results.json").read_text())
-            self.assertEqual(len(results["generated_figures"]), 11)
+            expected_figures = {
+                "linear_transformations.png", "svd_compression.png", "gradient.png",
+                "gd_convergence.png", "learning_rates.png", "gd_divergence.png",
+                "optimizer_circular.png", "optimizer_elliptical.png",
+                "optimizer_elliptical_zigzag.png", "probability_distributions.png"}
+            self.assertEqual(set(results["generated_figures"]), expected_figures)
+            self.assertEqual({path.name for path in output.glob("*.png")}, expected_figures)
+            self.assertEqual(set(results), {
+                "seed", "conventions", "area_checks", "power_iteration", "svd",
+                "derivative", "backprop", "gd_required", "learning_rates_final_radius",
+                "optimizer_comparison", "elliptical_zigzag", "softmax", "generated_figures"})
             for filename in results["generated_figures"]:
                 self.assertTrue((output / filename).is_file(), filename)
                 self.assertEqual((output / filename).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
