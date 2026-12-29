@@ -1,4 +1,4 @@
-"""과제의 필수·보너스 실험을 실행하고 PNG와 검증 지표를 저장한다."""
+"""과제의 필수 실험을 실행하고 PNG와 검증 지표를 저장한다."""
 
 import json
 from pathlib import Path
@@ -7,11 +7,10 @@ import numpy as np
 
 from .calculus import (central_difference, elliptical, elliptical_gradient,
                        plot_gradient, quadratic, quadratic_gradient)
-from .information_theory import cross_entropy, entropy, kl_divergence
 from .linear_algebra import (area_check, plot_svd_compression, plot_transformations,
                              power_iteration, rotation, scaling, shear, synthetic_image, compress_image)
 from .neural_network import backward, fixed_example, forward, gradient_check
-from .optimizer import Adam, Momentum, VanillaGD, newton_optimize, optimize, plot_paths
+from .optimizer import Momentum, VanillaGD, optimize, plot_paths
 from .probability import plot_distributions, softmax
 
 
@@ -115,7 +114,6 @@ def run_all(output_dir):
           "learning-rate convergence and divergence must match the quadratic recurrence")
 
     comparisons = {}
-    histories = {}
     for name, function, gradient in [("circular", quadratic, quadratic_gradient),
                                        ("elliptical", elliptical, elliptical_gradient)]:
         paths = {"Vanilla GD lr=0.01": optimize(gradient, initial, VanillaGD(lr=0.01)),
@@ -124,8 +122,6 @@ def run_all(output_dir):
         save(fig, f"optimizer_{name}.png")
         comparisons[name] = {label: {"final": path[-1].tolist(), "loss": function(path[-1]),
                                     "radius": float(np.linalg.norm(path[-1]))} for label, path in paths.items()}
-        if name == "elliptical":
-            histories = paths
     result["optimizer_comparison"] = comparisons
 
     # lr=.01은 GD 지그재그가 없다. 별도 lr=.09 실험에서 y배율 -0.8을 관찰한다.
@@ -139,29 +135,16 @@ def run_all(output_dir):
         "gd_y_sign_changes": int(np.count_nonzero(np.diff(np.sign(zigzag_paths["Vanilla GD lr=0.09"][:, 1])))),
         "final_losses": {label: elliptical(path[-1]) for label, path in zigzag_paths.items()}}
 
-    histories["Adam lr=0.1"] = optimize(elliptical_gradient, initial, Adam(lr=0.1))
-    histories["Newton damping=1"] = newton_optimize(elliptical_gradient, lambda _: np.diag([2., 20.]), initial, steps=1)
-    fig, ax = plt.subplots(figsize=(8, 4), constrained_layout=True)
-    for label, path in histories.items():
-        ax.semilogy(np.maximum([elliptical(point) for point in path], 1e-20), label=label)
-    ax.set(title="Bonus: objective convergence (display floor 1e-20)", xlabel="Iteration", ylabel="x²+10y²")
-    ax.grid(alpha=0.25)
-    ax.legend(fontsize=8)
-    save(fig, "bonus_optimizers.png")
-    result["bonus_final_losses"] = {label: elliptical(path[-1]) for label, path in histories.items()}
-
     fig, _ = plot_distributions()
     save(fig, "probability_distributions.png")
     probabilities = softmax(np.array([1000., 1001., 1002.]))
     sum_error = abs(float(probabilities.sum()) - 1)
     check(sum_error <= 1e-6, "Softmax probability-sum error must be <= 1e-6")
     result["softmax"] = {"probabilities": probabilities.tolist(), "sum_error": sum_error}
-    p, q = np.array([0.5, 0.5]), np.array([0.8, 0.2])
-    result["information_theory"] = {"entropy": entropy(p), "cross_entropy": cross_entropy(p, q), "kl": kl_divergence(p, q)}
     result["generated_figures"] = [
         "linear_transformations.png", "svd_compression.png", "gradient.png", "gd_convergence.png",
         "learning_rates.png", "gd_divergence.png", "optimizer_circular.png", "optimizer_elliptical.png",
-        "optimizer_elliptical_zigzag.png", "bonus_optimizers.png", "probability_distributions.png"]
+        "optimizer_elliptical_zigzag.png", "probability_distributions.png"]
     (output_dir / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     summary = ["# 실험 결과", "", "`python -m src`로 생성한 결과입니다.", "",
                f"- Power Iteration: λ={power.eigenvalue:.10f}, 상대오차={relative_error:.2e}",
@@ -178,7 +161,7 @@ def run_all(output_dir):
             summary.append(f"| {name} | {label} | {metrics['loss']:.6g} | {metrics['radius']:.6g} |")
     summary += ["", "lr=0.01에서 GD는 지그재그 없이 단조 수렴합니다. 별도 lr=0.09 타원형 실험에서는 GD의 y부호가 매회 바뀝니다.",
                 "이 추가 설정에서 Momentum이 진동을 줄이거나 더 빠르다는 보장은 없습니다. 실제 경로와 최종 손실은 그림 및 JSON을 참고하세요.",
-                "Momentum의 우위는 설정에 따라 달라집니다. Adam은 별도 lr=0.1이며, Newton은 정확한 Hessian을 쓰는 이차함수에서의 비교입니다.", ""]
+                "Momentum의 우위는 설정에 따라 달라집니다. 같은 목적함수·초기점·학습률을 기준으로 GD와 비교합니다.", ""]
     for filename in result["generated_figures"]:
         summary.extend([f"![{filename.removesuffix('.png')}]({filename})", ""])
     (output_dir / "SUMMARY.md").write_text("\n".join(summary), encoding="utf-8")
