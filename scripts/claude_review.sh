@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 root = Path.cwd()
-paths = [root / name for name in ["README.md", "AGENTS.md", ".gitignore", "requirements.txt", "requirements-dev.txt"]]
+paths = [root / name for name in ["README.md", "AGENTS.md", "LICENSE.txt", ".gitignore", "requirements.txt", "requirements-dev.txt"]]
 for folder in ["src", "scripts", "tests"]:
     paths.extend(sorted((root / folder).glob("*.py")))
     paths.extend(sorted((root / folder).glob("*.sh")))
@@ -47,6 +47,7 @@ for path in sorted((root / "notebooks").glob("*.ipynb")):
             if "text" in output:
                 sections.append("".join(output["text"]))
 sections.append("\n=== outputs artifact paths ===\n" + "\n".join(str(p.relative_to(root)) for p in sorted((root / "outputs").rglob("*")) if p.is_file()))
+sections.append("\n=== document paths ===\n" + "\n".join(str(p.relative_to(root)) for p in sorted((root / "doc").glob("*.md"))))
 (root / ".review/review_prompt.txt").write_text("\n".join(sections), encoding="utf-8")
 PY
 # 전체 소스를 입력에 포함하므로 외부 도구는 모두 비활성화한다.
