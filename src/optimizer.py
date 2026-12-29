@@ -1,4 +1,4 @@
-"""GD, Momentum, Adam, Newton 방법과 2차원 수렴 경로 시각화."""
+"""GD, Momentum 방법과 2차원 수렴 경로 시각화."""
 
 import numpy as np
 
@@ -53,42 +53,6 @@ class Momentum(VanillaGD):
         return parameters - self.lr * self.velocity
 
 
-class Adam(VanillaGD):
-    """편향 보정한 1·2차 모멘트로 좌표별 이동량을 조절하는 Adam."""
-
-    def __init__(self, lr=0.1, beta1=0.9, beta2=0.999, epsilon=1e-8):
-        """학습률과 모멘트 계수, 양의 안정화 상수를 설정한다."""
-        super().__init__(lr)
-        self.beta1 = float(real_array(beta1, "beta1", 0))
-        self.beta2 = float(real_array(beta2, "beta2", 0))
-        if not 0 <= self.beta1 < 1 or not 0 <= self.beta2 < 1:
-            raise ValueError("betas must be in [0,1)")
-        self.epsilon = positive(epsilon, "epsilon")
-        self.reset()
-
-    def reset(self):
-        """누적 평균과 반복 횟수를 초기화한다."""
-        self.first = self.second = None
-        self.t = 0
-
-    def step(self, parameters, gradient):
-        """m̂/(√v̂+ε)를 사용해 새 매개변수 배열을 반환한다."""
-        parameters = real_array(parameters, "parameters")
-        gradient = real_array(gradient, "gradient")
-        if parameters.shape != gradient.shape:
-            raise ValueError("parameter and gradient shapes must match")
-        if self.first is None:
-            self.first, self.second = np.zeros_like(parameters), np.zeros_like(parameters)
-        if self.first.shape != parameters.shape:
-            raise ValueError("reset optimizer before changing parameter shape")
-        self.t += 1
-        self.first = self.beta1 * self.first + (1 - self.beta1) * gradient
-        self.second = self.beta2 * self.second + (1 - self.beta2) * gradient ** 2
-        first_hat = self.first / (1 - self.beta1 ** self.t)
-        second_hat = self.second / (1 - self.beta2 ** self.t)
-        return parameters - self.lr * first_hat / (np.sqrt(second_hat) + self.epsilon)
-
-
 def optimize(gradient_function, initial, optimizer, steps=100):
     """초기점을 포함하는 (steps+1,d) 경로를 반환하고 실험 전 상태를 reset한다."""
     parameters = real_array(initial, "initial", 1).copy()
@@ -99,30 +63,6 @@ def optimize(gradient_function, initial, optimizer, steps=100):
         parameters = optimizer.step(parameters, gradient_function(parameters))
         if not np.all(np.isfinite(parameters)):
             raise FloatingPointError("optimizer trajectory became nonfinite")
-        path.append(parameters.copy())
-    return np.asarray(path)
-
-
-def newton_optimize(gradient_function, hessian_function, initial, steps=5, damping=1.0):
-    """HΔ=g를 풀어 θ←θ-damping*Δ로 이동한다; Hessian은 양의 정부호를 요구한다."""
-    parameters = real_array(initial, "initial", 1).copy()
-    steps = integer(steps, "steps", 0)
-    damping = positive(damping, "damping")
-    path = [parameters.copy()]
-    for _ in range(steps):
-        hessian = real_array(hessian_function(parameters), "hessian", 2)
-        gradient = real_array(gradient_function(parameters), "gradient", 1)
-        if hessian.shape != (len(parameters), len(parameters)) or gradient.shape != parameters.shape:
-            raise ValueError("Hessian or gradient shape mismatch")
-        if not np.allclose(hessian, hessian.T):
-            raise ValueError("Hessian must be symmetric")
-        try:
-            np.linalg.cholesky(hessian)
-        except np.linalg.LinAlgError as error:
-            raise ValueError("Hessian must be positive definite") from error
-        parameters = parameters - damping * np.linalg.solve(hessian, gradient)
-        if not np.all(np.isfinite(parameters)):
-            raise FloatingPointError("Newton trajectory became nonfinite")
         path.append(parameters.copy())
     return np.asarray(path)
 
