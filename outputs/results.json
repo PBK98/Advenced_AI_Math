@@ -27,6 +27,12 @@
       "area_ratio": 1.0000000000000004,
       "absolute_error": 4.440892098500626e-16,
       "relative_error": 4.440892098500626e-16
+    },
+    "scaling_area3": {
+      "determinant": 2.9999999999999996,
+      "area_ratio": 3.0,
+      "absolute_error": 4.440892098500626e-16,
+      "relative_error": 1.4802973661668756e-16
     }
   },
   "power_iteration": {
@@ -176,6 +182,15 @@
       }
     }
   },
+  "elliptical_zigzag": {
+    "lr": 0.09,
+    "beta": 0.9,
+    "gd_y_sign_changes": 100,
+    "final_losses": {
+      "Vanilla GD lr=0.09": 1.551544266980937e-16,
+      "Momentum lr=0.09 beta=0.9": 0.0009583419900155086
+    }
+  },
   "bonus_final_losses": {
     "Vanilla GD lr=0.01": 0.43969866514303907,
     "Momentum lr=0.01 beta=0.9": 0.0024795599858366923,
@@ -204,6 +219,7 @@
     "gd_divergence.png",
     "optimizer_circular.png",
     "optimizer_elliptical.png",
+    "optimizer_elliptical_zigzag.png",
     "bonus_optimizers.png",
     "probability_distributions.png"
   ]
