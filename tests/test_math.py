@@ -1,10 +1,16 @@
 """수식의 독립 기준값, 수치 미분, 수렴 경계를 검증하는 unittest 테스트."""
 
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import numpy as np
 
-from src.calculus import central_difference, elliptical_gradient, numerical_gradient, quadratic_gradient
+from src.calculus import central_difference, elliptical, elliptical_gradient, numerical_gradient, quadratic_gradient
 from src.information_theory import cross_entropy, entropy, kl_divergence
 from src.linear_algebra import (area_check, compress_image, polygon_area, power_iteration,
                                 restore_image, rotation, scaling, shear, transform, unit_circle)
@@ -204,6 +210,15 @@ class OptimizerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 optimizer.step([1, 2], 1)
 
+    def test_momentum_elliptical_comparison(self):
+        """README의 lr=.01 최종 손실 우위와 별도 lr=.09 GD 지그재그를 검증한다."""
+        gd = optimize(elliptical_gradient, [5., 5.], VanillaGD(.01))
+        momentum = optimize(elliptical_gradient, [5., 5.], Momentum(.01, .9))
+        self.assertLess(elliptical(momentum[-1]), elliptical(gd[-1]))
+        self.assertTrue(np.all(gd[:, 1] > 0))
+        zigzag = optimize(elliptical_gradient, [5., 5.], VanillaGD(.09))
+        self.assertTrue(np.all(zigzag[:-1, 1] * zigzag[1:, 1] < 0))
+
 
 class InformationTheoryTests(unittest.TestCase):
     """확률 0의 극한 규칙과 CE=H+KL 관계."""
@@ -216,6 +231,66 @@ class InformationTheoryTests(unittest.TestCase):
         self.assertEqual(entropy([1., 0.]), 0.)
         self.assertEqual(kl_divergence(p, p), 0.)
         self.assertTrue(np.isinf(cross_entropy([1., 0.], [0., 1.])))
+
+    def test_near_equal_distributions(self):
+        """상쇄로 음수였던 근접 분포와 0확률의 KL 규칙을 회귀 검증한다."""
+        p = [0.01562034243984966, 0.2415078638869101, 0.3839486673421817,
+             0.08579992227088257, 0.27312320406017593]
+        q = [0.015620342354890281, 0.2415078639387804, 0.3839486672701328,
+             0.08579992236405493, 0.2731232040721415]
+        self.assertGreaterEqual(kl_divergence(p, q), 0.)
+        self.assertLess(kl_divergence(p, q), 1e-12)
+        self.assertAlmostEqual(kl_divergence([1., 0.], [.5, .5]), np.log(2))
+        self.assertEqual(kl_divergence([1., 0.], [1., 0.]), 0.)
+        self.assertTrue(np.isinf(kl_divergence([1., 0.], [0., 1.])))
+
+    def test_invalid_distributions(self):
+        """합·shape·음수·비유한값이 잘못된 확률분포를 거부한다."""
+        for p in [[.2, .2], [-.1, 1.1], [np.nan, 1.], []]:
+            with self.subTest(p=p), self.assertRaises(ValueError):
+                entropy(p)
+        for function in [cross_entropy, kl_divergence]:
+            with self.assertRaises(ValueError):
+                function([.5, .5], [1.])
+            with self.assertRaises(ValueError):
+                function([.5, .5], [.2, .2])
+
+
+class ExperimentTests(unittest.TestCase):
+    """실제 CLI와 산출물 연결, -O에서도 살아 있는 검증의 통합 테스트."""
+
+    def test_cli_smoke_optimized_mode(self):
+        """임시 경로로 전체 실험을 실행해 PNG 11개와 필수 지표를 확인한다."""
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as directory:
+            process = subprocess.run(
+                [sys.executable, "-O", "-m", "src", "--output", directory],
+                cwd=root, env={**os.environ, "MPLBACKEND": "Agg"},
+                capture_output=True, text=True, timeout=120)
+            self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+            self.assertIn("numerical checks passed", process.stdout)
+            output = Path(directory)
+            results = json.loads((output / "results.json").read_text())
+            self.assertEqual(len(results["generated_figures"]), 11)
+            for filename in results["generated_figures"]:
+                self.assertTrue((output / filename).is_file(), filename)
+                self.assertEqual((output / filename).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            for key in ["power_iteration", "backprop", "gd_required", "softmax", "elliptical_zigzag"]:
+                self.assertIn(key, results)
+            self.assertEqual(results["elliptical_zigzag"]["gd_y_sign_changes"], 100)
+            self.assertAlmostEqual(results["area_checks"]["scaling_area3"]["area_ratio"], 3.)
+            for k in [10, 50, 100]:
+                self.assertTrue((output / "assets" / f"svd_k{k}.npz").is_file())
+            self.assertTrue((output / "SUMMARY.md").is_file())
+
+    def test_check_failure_survives_optimization(self):
+        """-O 실행에서도 실패 조건이 정상 종료나 성공 출력으로 바뀌지 않는다."""
+        process = subprocess.run(
+            [sys.executable, "-O", "-c", "from src.experiments import check; check(False, 'forced failure')"],
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(process.returncode, 0)
+        self.assertIn("Numerical check failed: forced failure", process.stderr)
 
 
 if __name__ == "__main__":
