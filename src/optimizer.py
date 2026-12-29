@@ -116,7 +116,10 @@ def newton_optimize(gradient_function, hessian_function, initial, steps=5, dampi
             raise ValueError("Hessian or gradient shape mismatch")
         if not np.allclose(hessian, hessian.T):
             raise ValueError("Hessian must be symmetric")
-        np.linalg.cholesky(hessian)
+        try:
+            np.linalg.cholesky(hessian)
+        except np.linalg.LinAlgError as error:
+            raise ValueError("Hessian must be positive definite") from error
         parameters = parameters - damping * np.linalg.solve(hessian, gradient)
         if not np.all(np.isfinite(parameters)):
             raise FloatingPointError("Newton trajectory became nonfinite")
