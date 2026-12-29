@@ -71,7 +71,7 @@ def categorical_cross_entropy(logits, targets):
 
 
 def plot_distributions():
-    """正規PDF2種、ベ르누이PMF2種를 각각 같은 축에 비교한다."""
+    """정규 PDF 2종과 베르누이 PMF 2종을 각각 같은 축에 비교한다."""
     import matplotlib.pyplot as plt
 
     x = np.linspace(-4, 5, 600)
